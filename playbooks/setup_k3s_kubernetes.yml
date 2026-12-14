@@ -28,12 +28,21 @@
     ansible.posix.sysctl:
       name: "{{ item.name }}"
       value: "{{ item.value }}"
+      sysctl_file: /etc/sysctl.d/99-k8s-inotify.conf
+      sysctl_set: true
       state: present
-      reload: yes
+      reload: true
     loop:
       - { name: fs.inotify.max_user_watches, value: 524288 }
-      - { name: fs.inotify.max_user_instances, value: 1024 }
+      - { name: fs.inotify.max_user_instances, value: 8192 }
       - { name: fs.file-max, value: 2097152 }
+  - name: Remove old inotify settings from /etc/sysctl.conf
+    when: inventory_hostname in ['gmktec', 'alienware', 'antecbackup', 'dellxps', 'evo-x2']
+    become: true
+    ansible.builtin.lineinfile:
+      path: /etc/sysctl.conf
+      regexp: '^fs\.(inotify\.max_user_(watches|instances)|file-max)\s*='
+      state: absent
   - name: Increase open file limits (limits.conf)
     when: inventory_hostname in ['gmktec', 'alienware', 'antecbackup', 'dellxps', 'evo-x2']
     become: true
